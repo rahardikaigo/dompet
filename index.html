@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dasbor Keuangan Profesional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="cdn.jsdelivr.net"></script>
+    <script src="cdnjs.cloudflare.com"></script>
+    <style>
+        @import url('fonts.googleapis.com');
+        body { font-family: 'Inter', sans-serif; background-color: #e2e8f0; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <header class="mb-8 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800">Dasbor Keuangan</h1>
+                <p class="text-gray-600">Arus Kas Harian Profesional</p>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="exportToExcel()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm transition shadow-md">
+                    📊 Ekspor Excel
+                </button>
+                <button onclick="clearData()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm transition shadow-md">
+                    Reset Data
+                </button>
+            </div>
+        </header>
+
+        <!-- Dashboard Ringkasan -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-emerald-500">
+                <p class="text-sm font-medium text-gray-500">Total Pemasukan</p>
+                <h2 id="totalIncome" class="text-2xl font-bold text-emerald-600">Rp 0</h2>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-rose-500">
+                <p class="text-sm font-medium text-gray-500">Total Pengeluaran</p>
+                <h2 id="totalExpense" class="text-2xl font-bold text-rose-600">Rp 0</h2>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-blue-500">
+                <p class="text-sm font-medium text-gray-500">Saldo Akhir</p>
+                <h2 id="totalBalance" class="text-2xl font-bold text-blue-600">Rp 0</h2>
+            </div>
+            <!-- Indeks Emosional Sederhana -->
+             <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-yellow-500">
+                <p class="text-sm font-medium text-gray-500">Kesehatan Finansial</p>
+                <h2 id="healthStatus" class="text-xl font-bold text-gray-700 mt-2">Baik</h2>
+                <span class="text-xs text-gray-400">Status berdasarkan saldo</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Form Input Transaksi -->
+            <div class="bg-white p-6 rounded-xl shadow-lg h-fit">
+                <h3 class="text-xl font-semibold mb-4 text-gray-800">Tambah Transaksi</h3>
+                <form id="cashflowForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Tipe</label>
+                        <select id="type" onchange="updateCategories()" class="w-full p-3 border border-gray-300 rounded-lg">
+                            <option value="pemasukan">Pemasukan (+)</option>
+                            <option value="pengeluaran">Pengeluaran (-)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Kategori</label>
+                        <select id="category" class="w-full p-3 border border-gray-300 rounded-lg"></select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nominal (Rp)</label>
+                        <input type="number" id="amount" required class="w-full p-3 border border-gray-300 rounded-lg" placeholder="Masukkan jumlah uang">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Keterangan Manual</label>
+                        <textarea id="note" rows="2" class="w-full p-3 border border-gray-300 rounded-lg" placeholder="Contoh: Belanja bulanan di supermarket"></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition shadow-md">Simpan Transaksi</button>
+                </form>
+            </div>
+
+            <!-- Grafik, Tujuan & Riwayat -->
+            <div class="lg:col-span-2 space-y-8">
+                
+                <!-- Pengaturan Tujuan Keuangan -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-800">Pengaturan Tujuan</h3>
+                    <form id="goalForm" class="flex items-end gap-4 mb-4">
+                        <div class="flex-grow">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Target Nominal (Rp)</label>
+                            <input type="number" id="goalAmountInput" placeholder="Contoh: 1000000" required class="w-full p-2 border border-gray-300 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Target Tanggal</label>
+                            <input type="date" id="goalDateInput" required class="w-full p-2 border border-gray-300 rounded-lg">
+                        </div>
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white p-2 rounded-lg whitespace-nowrap">Atur Tujuan</button>
+                    </form>
+                    
+                    <div id="goalDisplay" class="hidden">
+                        <p id="goalDescription" class="text-sm text-gray-600 mb-2"></p>
+                        <div class="relative pt-1">
+                            <div class="overflow-hidden h-4 mb-4 text-xs flex rounded bg-blue-100">
+                                <div id="goalProgress" style="width:0%" class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-blue-500 transition-all duration-500 ease-out"></div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span id="currentSaved" class="font-semibold text-blue-600">Rp 0</span>
+                            <span id="goalTarget" class="font-semibold text-gray-600">Rp 0</span>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- Chart Section -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-800">Analisis Pengeluaran Mendalam</h3>
+                    <div class="h-80 flex items-center justify-center">
+                        <canvas id="expenseChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- History Table -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                    <div class="p-6 border-b border-gray-200">
+                        <h3 class="text-xl font-semibold text-gray-800">Riwayat Transaksi</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-gray-100 text-gray-600 text-sm">
+                                <tr>
+                                    <th class="p-4 font-semibold">Tanggal</th>
+                                    <th class="p-4 font-semibold">Kategori</th>
+                                    <th class="p-4 font-semibold">Keterangan</th>
+                                    <th class="p-4 font-semibold text-right">Nominal</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactionHistory" class="text-sm divide-y divide-gray-200">
+                                <!-- Data will be injected here by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const categories = {
+            pemasukan: ['Gaji', 'Pendapatan lainnya'],
+            pengeluaran: ['Makanan/Minuman', 'Ngopi', 'Hiburan', 'Service', 'Lainnya']
+        };
+
+        let transactions = JSON.parse(localStorage.getItem('myCashflowPro')) || [];
+        let goal = JSON.parse(localStorage.getItem('myCashflowGoal')) || null;
+        let myChart;
+
+        function updateCategories() {
+            const type = document.getElementById('type').value;
+            const categorySelect = document.getElementById('category');
+            categorySelect.innerHTML = categories[type].map(c => `<option value="${c}">${c}</option>`).join('');
+        }
+
+        document.getElementById('cashflowForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const transaction = {
+                id: Date.now(), date: new Date().toLocaleString('id-ID', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                type: document.getElementById('type').value, category: document.getElementById('category').value,
+                amount: parseFloat(document.getElementById('amount').value), note: document.getElementById('note').value || 'Tanpa keterangan'
+            };
+            transactions.unshift(transaction);
+            localStorage.setItem('myCashflowPro', JSON.stringify(transactions));
+            this.reset();
+            updateCategories();
+            renderAll();
+        });
+        
+        document.getElementById('goalForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            goal = {
+                targetAmount: parseFloat(document.getElementById('goalAmountInput').value),
+                targetDate: document.getElementById('goalDateInput').value,
+            };
+            localStorage.setItem('myCashflowGoal', JSON.stringify(goal));
+            renderAll();
+        });
+
+
+        function renderAll() {
+            const historyBody = document.getElementById('transactionHistory');
+            let income = 0, expense = 0, balance = 0;
+            let categoryData = {};
+            categories.pengeluaran.forEach(cat => categoryData[cat] = 0);
+
+            historyBody.innerHTML = '';
+            transactions.forEach(t => {
+                if (t.type === 'pemasukan') income += t.amount;
+                else { expense += t.amount; if(categoryData[t.category] !== undefined) categoryData[t.category] += t.amount; }
+
+                historyBody.innerHTML += `<tr class="hover:bg-gray-50 transition">
+                    <td class="p-4 text-gray-500 text-xs">${t.date}</td>
+                    <td class="p-4 font-medium text-gray-700">${t.category}</td>
+                    <td class="p-4 text-gray-600">${t.note}</td>
+                    <td class="p-4 text-right font-bold ${t.type === 'pemasukan' ? 'text-emerald-600' : 'text-rose-600'}">
+                        ${t.type === 'pemasukan' ? '+' : '-'} Rp ${t.amount.toLocaleString('id-ID')}
+                    </td></tr>`;
+            });
+            balance = income - expense;
+            document.getElementById('totalIncome').innerText = `Rp ${income.toLocaleString('id-ID')}`;
+            document.getElementById('totalExpense').innerText = `Rp ${expense.toLocaleString('id-ID')}`;
+            document.getElementById('totalBalance').innerText = `Rp ${balance.toLocaleString('id-ID')}`;
+
+            // Update Health Status
+            if (balance >= 0) {
+                document.getElementById('healthStatus').innerText = 'Sehat! 💪';
+                document.getElementById('healthStatus').className = 'text-xl font-bold text-emerald-600 mt-2';
+            } else {
+                 document.getElementById('healthStatus').innerText = 'Waspada 😟';
+                 document.getElementById('healthStatus').className = 'text-xl font-bold text-rose-600 mt-2';
+            }
+
+            updateChart(categoryData);
+            updateGoalProgress(balance);
+        }
+
+        function updateChart(data) {
+            const ctx = document.getElementById('expenseChart').getContext('2d');
+            if (myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
+                type: 'doughnut', data: {
+                    labels: Object.keys(data),
+                    datasets: [{ data: Object.values(data), backgroundColor: ['#f43f5e', '#fb923c', '#8b5cf6', '#06b6d4', '#64748b'], hoverOffset: 4 }]
+                }, options: {
+                    responsive: true, maintainAspectRatio: false, plugins: { 
+                        legend: { position: 'right' },
+                        title: { display: true, text: 'Distribusi Pengeluaran' }
+                    }
+                }
+            });
+        }
+
+        function updateGoalProgress(currentBalance) {
+            const display = document.getElementById('goalDisplay');
+            if (!goal) {
+                display.classList.add('hidden');
+                return;
+            }
+            display.classList.remove('hidden');
+
+            const saved = Math.max(0, currentBalance); // Hanya hitung saldo positif
+            const percentage = Math.min(100, (saved / goal.targetAmount) * 100);
+            
+            document.getElementById('goalTarget').innerText = `Rp ${goal.targetAmount.toLocaleString('id-ID')}`;
+            document.getElementById('currentSaved').innerText = `Rp ${saved.toLocaleString('id-ID')}`;
+            document.getElementById('goalProgress').style.width = `${percentage}%`;
+
+            const targetDate = new Date(goal.targetDate);
+            const timeLeft = Math.ceil((targetDate - new Date()) / (1000 * 60 * 60 * 24));
+            document.getElementById('goalDescription').innerText = `Target: ${targetDate.toLocaleDateString('id-ID')} (${timeLeft > 0 ? timeLeft + ' hari tersisa' : 'Tercapai/Kadaluarsa'})`;
+        }
+
+
+        function exportToExcel() {
+            if (transactions.length === 0) return alert('Tidak ada data untuk diekspor!');
+            const worksheet = XLSX.utils.json_to_sheet(transactions);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Arus Kas");
+            XLSX.writeFile(workbook, `Arus_Kas_${new Date().toLocaleDateString()}.xlsx`);
+        }
+
+        function clearData() {
+            if (confirm('Apakah Anda yakin ingin menghapus semua riwayat transaksi, tujuan, dan mereset saldo menjadi nol?')) {
+                localStorage.removeItem('myCashflowPro');
+                localStorage.removeItem('myCashflowGoal');
+                transactions = [];
+                goal = null;
+                renderAll();
+                alert('Semua data telah direset.');
+            }
+        }
+
+        // Jalankan saat load
+        updateCategories();
+        renderAll();
+    </script>
+</body>
+</html>
